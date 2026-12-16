@@ -2,7 +2,11 @@ name: Build IPA
 on: workflow_dispatch
 jobs:
   build:
-    runs-on: macos-26
+    strategy:
+      fail-fast: false
+      matrix:
+        mac: [macos-26, macos-26-intel, xcode-27]
+    runs-on: ${{ matrix.mac }}
     steps:
       - uses: actions/checkout@v4
       - uses: maxim-lobanov/setup-xcode@v1
@@ -17,8 +21,10 @@ jobs:
           cd "$GITHUB_WORKSPACE"
           mkdir Payload
           cp -R out/Build/Products/Release-iphoneos/*.app Payload/
-          zip -r App.ipa Payload
+          zip -r unsigned.ipa Payload
+          codesign --force --deep -s - Payload/*.app
+          zip -r signed.ipa Payload
       - uses: actions/upload-artifact@v4
         with:
-          name: App
-          path: App.ipa
+          name: App-${{ matrix.mac }}
+          path: "*signed.ipa"
